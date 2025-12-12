@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔬 Research Lab Manager CLI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* Base Retro Styling */
+        body {
+            background-color: #333;
+            font-family: 'Press Start 2P', cursive;
+            color: #00ff00;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .terminal {
+            background-color: #000000;
+            border: 5px solid #00ff00; 
+            box-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00 inset;
+            padding: 20px;
+            width: 90%;
+            max-width: 800px;
+            min-height: 600px;
+            overflow-y: auto;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #00ff00;
+            padding-bottom: 10px;
+        }
+
+        /* Standard Output Lines */
+        .output-line {
+            margin: 5px 0;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+        }
+        
+        
+        .retro-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.7rem;
+            color: #00ff00;
+            table-layout: fixed;
+        }
+        .retro-table th, .retro-table td {
+            border: 1px solid #00aa00; /* Subtle green lines */
+            padding: 4px;
+            text-align: left;
+            word-wrap: break-word;
+        }
+        .retro-table th {
+            background-color: #004400; /* Darker green header */
+            font-weight: normal; 
+            text-decoration: underline;
+        }
+
+
+        .input-prompt {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+            font-size: 0.8rem;
+        }
+
+        #input-form-area form {
+            display: block;
+            margin-top: 15px;
+        }
+
+        #input-form-area label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        input[type="text"], 
+        input[type="number"], 
+        select {
+            background-color: transparent;
+            color: #00ff00;
+            border: none; 
+            border-bottom: 2px dashed rgba(0, 255, 0, 0.3);
+            padding: 2px 0;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+            margin-top: 5px;
+            margin-bottom: 10px;
+            width: calc(100% - 14px);
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            box-shadow: 0 0 5px #00ff00;
+        }
+
+        #input-form-area button[type="submit"] {
+            display: inline-block;
+            padding: 5px 10px;
+            margin-top: 15px;
+            background-color: #008800;
+            color: #000;
+            border: 2px solid #00ff00;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+            cursor: pointer;
+            box-shadow: none;
+        }
+        
+        .menu-options button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            background-color: #444; 
+            color: #00ff00;
+            border: 3px solid #00ff00;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-align: left;
+            box-shadow: 3px 3px 0 #00aa00; 
+            transition: all 0.05s;
+        }
+
+        .menu-options button:hover {
+            background-color: #00ff00;
+            color: #000;
+        }
+
+        .menu-options button:active {
+            box-shadow: 1px 1px 0 #00aa00;
+            transform: translate(2px, 2px); 
+        }
+
+        /* --- Blinking Cursor Simulation --- */
+        .cursor {
+            background-color: #00ff00;
+            width: 8px;
+            height: 12px;
+            margin-left: 5px;
+            animation: blink 0.7s infinite;
+            display: inline-block;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="terminal">
+        <h1>🔬 RESEARCH LAB MANAGER v1.0</h1>
+        <div id="terminal-output" class="output-line">
+            <p class="output-line">Welcome To The Research Lab Manager Database</p>
+            <p class="output-line">Database connection established and seeded.</p>
+        </div>
+
+        <hr style="border-color: #00ff00; margin: 20px 0;">
+
+        <div id="menu-area" class="menu-options">
+            <button onclick="showSubMenu(1)">1) PROJECT AND MEMBER MANAGEMENT</button>
+            <button onclick="showSubMenu(2)">2) EQUIPEMENT USAGE TRACKING</button>
+            <button onclick="showSubMenu(3)">3) GRANT AND PUBLICATION REPORTING</button>
+            <button onclick="endProgram()">4) End</button>
+        </div>
+        
+        <div id="input-form-area">
+            <p class="input-prompt">Your Choice:<span class="cursor"></span></p>
+        </div>
+
+    </div>
+
+    <script>
+    // --- Core Application Logic ---
+
+    const output = document.getElementById('terminal-output');
+    const menuArea = document.getElementById('menu-area');
+    const inputFormArea = document.getElementById('input-form-area');
+
+    // --- Output Helpers ---
+
+    function log(message) {
+        output.innerHTML += `<p class="output-line">> ${message}</p>`;
+        output.scrollTop = output.scrollHeight;
+    }
+
+    function logTable(message, data) {
+        log(message);
+        
+        if (!data || data.length === 0) {
+            log("[INFO] No results found for this query.");
+            return;
+        }
+
+        // Extract headers from the keys of the first object
+        const headers = Object.keys(data[0]);
+        
+        let tableHTML = '<table class="retro-table">';
+        
+        // Header Row
+        tableHTML += '<thead><tr>';
+        headers.forEach(header => {
+            tableHTML += `<th>${header.replace(/_/g, ' ')}</th>`; 
+        });
+        tableHTML += '</tr></thead>';
+
+        tableHTML += '<tbody>';
+        data.forEach(rowObj => {
+            tableHTML += '<tr>';
+            headers.forEach(header => {
+                let displayValue = rowObj[header];
+                
+                if (displayValue === null || displayValue === undefined) {
+                    displayValue = '-';
+                }
+
+                tableHTML += `<td>${displayValue}</td>`; 
+            });
+            tableHTML += '</tr>';
+        });
+        tableHTML += '</tbody></table>';
+
+        output.innerHTML += tableHTML;
+        output.scrollTop = output.scrollHeight;
+    }
+
+    function clearMenuAndForm() {
+        menuArea.innerHTML = '';
+        inputFormArea.innerHTML = '';
+    }
+
+    function showMainMenu() {
+        clearMenuAndForm();
+        log('What do you want to do?');
+        menuArea.innerHTML = `
+            <button onclick="showSubMenu(1)"> PROJECT AND MEMBER MANAGEMENT</button>
+            <button onclick="showSubMenu(2)"> EQUIPEMENT USAGE TRACKING</button>
+            <button onclick="showSubMenu(3)"> GRANT AND PUBLICATION REPORTING</button>
+            <button onclick="endProgram()"> End</button>
+        `;
+        inputFormArea.innerHTML = '<p class="input-prompt">Your Choice:<span class="cursor"></span></p>';
+    }
+
+
+    function endProgram() {
+        clearMenuAndForm();
+        log('-- THANKS FOR USING OUR SOFTWARE --');
+    }
+
+    function showSubMenu(choice) {
+        clearMenuAndForm();
+        
+        if (choice === 1) {
+            log('What do you want to do in Project and Member Management?');
+            menuArea.innerHTML = `
+                <button onclick="showActionMenu('member-project')"> Add/ Update/ Remove Members or Projects.</button>
+                <button onclick="handleQuery(1, 2)"> Display the Status of a Project </button>
+                <button onclick="handleQuery(1, 3)"> Show Members who have Worked on Projects Funded by a Given Grant </button>
+                <button onclick="handleSimpleQuery(1, 4)"> Show Mentorship Relations Among Members who have Worked on the Same Project.</button>
+                <hr style="border-color: #444; margin: 10px 0;">
+                <button onclick="showMainMenu()">BACK</button>
+            `;
+        } else if (choice === 2) {
+            log('Enter what do you want to do under Equipment Usage Tracking:');
+            menuArea.innerHTML = `
+                <button onclick="showActionMenu('equipment-use')"> Add/ Update/ Remove an Equipment or Equipment Usage</button>
+                <button onclick="handleQuery(2, 2)"> Show Status Of A Piece of Equipment </button>
+                <button onclick="handleQuery(2, 3)"> Show Members Currently using a Given Piece of Equipment & the Projects they are Working on </button>
+                <hr style="border-color: #444; margin: 10px 0;">
+                <button onclick="showMainMenu()">BACK</button>
+            `;
+        } else if (choice === 3) {
+            log('What do you want to Do in Grant and Publication Reporting:');
+            menuArea.innerHTML = `
+                <button onclick="handleSimpleQuery(3, 1)"> Identify the Name of the Member(s) with the Highest Number of Publications </button>
+                <button onclick="handleSimpleQuery(3, 2)"> Calculate the Average Number of Student Publications per Major </button>
+                <button onclick="handleQuery(3, 3)"> Find the Number of Projects that were Funded by a Grant and were active during a Given Period of Time </button>
+                <button onclick="handleQuery(3, 4)"> Find the Three Most Prolific Members who have Worked on a Project Funded by a given Grant </button>
+                <hr style="border-color: #444; margin: 10px 0;">
+                <button onclick="showMainMenu()">BACK</button>
+            `;
+        }
+        inputFormArea.innerHTML = '<p class="input-prompt">Your Choice: <span class="cursor"></span></p>';
+    }
+
+    function showActionMenu(context) {
+        clearMenuAndForm();
+        log('What do you want to perform?');
+        menuArea.innerHTML = `
+            <button onclick="showTableSelect('add','${context}')"> Add</button>
+            <button onclick="showTableSelect('update', '${context}')"> Update</button>
+            <button onclick="showTableSelect('remove', '${context}')"> Remove</button>
+            <hr style="border-color: #444; margin: 10px 0;">
+            <button onclick="showSubMenu(${context === 'member-project' ? 1 : 2})">BACK</button>
+        `;
+        inputFormArea.innerHTML = '<p class="input-prompt">Your Choice:<span class="cursor"></span></p>';
+    }
+
+    function showTableSelect(action, context) {
+        clearMenuAndForm();
+        log(`In Which table you want to ${action}?`);
+        
+        let buttons;
+        if (context === 'member-project') {
+            buttons = `
+                <button onclick="showForm('${action}', 'Project')"> Project</button>
+                <button onclick="showForm('${action}', 'Lab_Member')"> Lab_Member</button>
+            `;
+        } else if (context === 'equipment-use') {
+            buttons = `
+                <button onclick="showForm('${action}', 'Equipment')"> Equipment</button>
+                <button onclick="showForm('${action}', 'Use')"> Use</button>
+            `;
+        }
+        
+        menuArea.innerHTML = buttons + `
+            <hr style="border-color: #444; margin: 10px 0;">
+            <button onclick="showActionMenu('${context}')">BACK</button>
+        `;
+        inputFormArea.innerHTML = '<p class="input-prompt">Your Choice:<span class="cursor"></span></p>';
+    }
+
+    
+    function showForm(action, table) {
+        clearMenuAndForm();
+        log(`${action.toUpperCase()} data in table: ${table}`);
+
+        let formHTML = '';
+        let functionName = '';
+        let context = table === 'Project' || table === 'Lab_Member' ? 'member-project' : 'equipment-use';
+
+        if (action === 'add') {
+            if (table === 'Project') {
+                functionName = 'insert_into_project';
+                formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <label for="pid"> Enter the PID of the Project:</label><input type="number" id="pid" name="pid" required><br>
+                        <label for="title"> Enter the Title of Project:</label><input type="text" id="title" name="title" required><br>
+                        <label for="sdate"> Enter the Starting Date (YYYY-MM-DD):</label><input type="text" id="sdate" name="sdate" required><br>
+                        <label for="edate"> Enter the Ending Date (YYYY-MM-DD):</label><input type="text" id="edate" name="edate"><br>
+                        <label for="leader"> Enter the MID of the Leader:</label><input type="number" id="leader" name="leader" required><br>
+                `;
+            } else if (table === 'Lab_Member') {
+                functionName = 'insert_into_member';
+                formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <label for="mid"> Enter the MID of the Member:</label><input type="number" id="mid" name="mid" required><br>
+                        <label for="name"> Enter the Name of the Member:</label><input type="text" id="name" name="name" required><br>
+                        <label for="joindate"> Enter the Joining Date (YYYY-MM-DD):</label><input type="text" id="joindate" name="joindate" required><br>
+                        <label for="mtype"> Enter the MemberType (STUDENT, COLLABORATOR, FACULTY):</label>
+                        <select id="mtype" name="mtype" required>
+                            <option value="STUDENT">STUDENT</option>
+                            <option value="COLLABORATOR">COLLABORATOR</option>
+                            <option value="FACULTY">FACULTY</option>
+                        </select><br>
+                        <label for="mentor"> Enter the MentorID of Member (0 if Null): </label><input type="number" id="mentor" name="mentor" value="0"><br>
+                        
+                `;
+            } else if (table === 'Equipment') {
+                functionName = 'add_equipment';
+                 formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <label for="eid"> Enter the EID of the Equipment:</label><input type="number" id="eid" name="eid" required><br>
+                        <label for="etype"> Enter the Equipment Type:</label><input type="text" id="etype" name="etype" required><br>
+                        <label for="ename"> Enter the Equipment Name:</label><input type="text" id="ename" name="ename" required><br>
+                        <label for="status"> Enter the Equipment current Status:</label><input type="text" id="status" name="status" required><br>
+                        <label for="pdate"> Enter the Equipment Purchase Date (YYYY-MM-DD):</label><input type="text" id="pdate" name="pdate" required><br>
+                `;
+            } else if (table === 'Use') {
+                functionName = 'add_uses';
+                 formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <label for="mid"> Enter the MID of The Member:</label><input type="number" id="mid" name="mid" required><br>
+                        <label for="eid"> Enter the Equipment EID:</label><input type="number" id="eid" name="eid" required><br>
+                        <label for="sdate"> Enter the Starting Date (YYYY-MM-DD):</label><input type="text" id="sdate" name="sdate" required><br>
+                        <label for="edate"> Enter the Ending Date (YYYY-MM-DD):</label><input type="text" id="edate" name="edate" required><br>
+                `;
+            }
+        } else if (action === 'update') {
+            if (table === 'Project') {
+                functionName = 'update_project';
+                formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <label for="pid"> Enter the PID of the element you want to UPDATE:</label><input type="number" id="pid" name="pid" required><br>
+                        <label for="attribute"> Enter the Attribute (PID, TITLE, SDATE, EDATE, LEADER):</label><input type="text" id="attribute" name="attribute" required><br>
+                        <label for="value"> Enter the New value of attribute:</label><input type="text" id="value" name="value" required><br>
+                `;
+            } else if (table === 'Lab_Member') {
+                functionName = 'update_lab_member';
+                formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <label for="mid"> Enter the MID of the Member you want to UPDATE:</label><input type="number" id="mid" name="mid" required><br>
+                        <label for="attribute"> Enter the Attribute (MID, NAME, JOINDATE, MTYPE, MENTOR):</label><input type="text" id="attribute" name="attribute" required><br>
+                        <label for="value"> Enter the New value of Attribute (0 if Mentor is NULL): </label><input type="text" id="value" name="value" required><br>
+                `;
+            } else if (table === 'Equipment') {
+                functionName = 'update_equipment';
+                 formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <label for="eid"> Enter the Equipment EID:</label><input type="number" id="eid" name="eid" required><br>
+                        <label for="attribute">Enter the Attribute (EID, ETYPE, ENAME, STATUS, PDATE):</label><input type="text" id="attribute" name="attribute" required><br>
+                        <label for="value"> Enter the New value of attribute:</label><input type="text" id="value" name="value" required><br>
+                `;
+            } else if (table === 'Use') {
+                functionName = 'update_uses';
+                 formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <p class="output-line"> Enter MID and EID to target the use record:</p>
+                        <label for="mid"> Member MID:</label><input type="number" id="mid" name="mid" required><br>
+                        <label for="eid"> Equipment EID:</label><input type="number" id="eid" name="eid" required><br>
+                        <label for="attribute"> Enter the Attribute (MID, EID, SDATE, EDATE):</label><input type="text" id="attribute" name="attribute" required><br>
+                        <label for="value"> Enter the New value of attribute:</label><input type="text" id="value" name="value" required><br>
+                `;
+            }
+        } else if (action === 'remove') {
+            if (table === 'Project') {
+                functionName = 'delete_from_project';
+                formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <label for="pid"> Enter the PID of the Project You Want to Delete:</label><input type="number" id="pid" name="pid" required><br>
+                `;
+            } else if (table === 'Lab_Member') {
+                functionName = 'delete_from_lab_member';
+                formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <label for="mid"> Enter the MID of the Member you want to Delete:</label><input type="number" id="mid" name="mid" required><br>
+                `;
+            } else if (table === 'Equipment') {
+                functionName = 'delete_equipment';
+                 formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <label for="eid"> Enter the EID of equipment you want to delete:</label><input type="number" id="eid" name="eid" required><br>
+                `;
+            } else if (table === 'Use') {
+                functionName = 'delete_uses';
+                 formHTML = `
+                    <form onsubmit="handleFormSubmit(event, '${functionName}', '${context}')">
+                        <p class="output-line"> Enter MID and EID to target the use record:</p>
+                        <label for="mid"> Member MID:</label><input type="number" id="mid" name="mid" required><br>
+                        <label for="eid"> Equipment EID:</label><input type="number" id="eid" name="eid" required><br>
+                `;
+            }
+        }
+        
+        inputFormArea.innerHTML = formHTML + `
+                    <button type="submit">Execute ${action.toUpperCase()}</button>
+                </form>
+                <hr style="border-color: #444; margin: 10px 0;">
+                <button onclick="showTableSelect('${action}', '${context}')">BACK</button>
+        `;
+    }
+
+
+    async function handleFormSubmit(event, functionName, context) {
+        event.preventDefault();
+        
+        const formData = new FormData(event.target);
+        const data = Object.fromEntries(formData.entries());
+        log(`Executing CRUD action: ${functionName}...`);
+
+        try {
+            const response = await fetch(`/api/crud/${functionName}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                log(`[SUCCESS] ${result.message}`);
+            } else {
+                log(`[ERROR] Server Error: ${result.message}`);
+            }
+        } catch (error) {
+            log(`[FATAL ERROR] Could not connect to the server. Check if Flask is running.`);
+        }
+
+        showActionMenu(context);
+    }
+
+    async function handleQueryApiCall(functionName, data) {
+        log(`Executing query: ${functionName.replace(/_/g, ' ')}...`);
+        try {
+            const response = await fetch(`/api/query/${functionName}`, {
+                method: 'POST', 
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data) 
+            });
+            
+            const result = await response.json();
+
+            if (response.ok && result.status === 'success') {
+                if (result.data && result.data.length > 0) {
+                    logTable(`[QUERY RESULTS]`, result.data);
+                } else if (result.data && result.data.length === 1 && Object.keys(result.data[0]).length === 1) {
+                     
+                     const keys = Object.keys(result.data[0]);
+                     log(`[SUCCESS] Result: ${keys[0].replace(/_/g, ' ')}: ${result.data[0][keys[0]]}`);
+                }
+                else {
+                    log(`[SUCCESS] Query executed successfully with no structured data to display.`);
+                }
+            } else {
+                log(`[ERROR] ${result.message || 'An unknown error occurred on the server.'}`);
+            }
+        } catch (error) {
+            log(`[FATAL ERROR] Failed to fetch query results. Check network connection.`);
+        }
+    }
+
+    function handleQuery(choice1, choice2) {
+        clearMenuAndForm();
+        let queryMessage = '';
+        let formHTML = '';
+        let submitFunction = '';
+        
+        if (choice1 === 1) { 
+            if (choice2 === 2) { queryMessage = ' Enter the PID of the Project:'; formHTML = '<label for="pid">PID:</label><input type="number" id="pid" name="pid" required>'; submitFunction = 'display_status_project'; } 
+            else if (choice2 === 3) { queryMessage = ' Enter the GID of The Grant:'; formHTML = '<label for="gid">GID:</label><input type="number" id="gid" name="gid" required>'; submitFunction = 'show_members_who_have_worked_on_project_funded_by_a_given_grant'; }
+        } else if (choice1 === 2) { 
+             if (choice2 === 2) { queryMessage = ' Enter the EID of the Equipment:'; formHTML = '<label for="eid">EID:</label><input type="number" id="eid" name="eid" required>'; submitFunction = 'show_equipment_status'; } 
+             else if (choice2 === 3) { queryMessage = 'Enter the EID of the Equipment:'; formHTML = '<label for="eid">EID:</label><input type="number" id="eid" name="eid" required>'; submitFunction = 'show_member_project_on_equipment'; }
+        } else if (choice1 === 3) { 
+            if (choice2 === 3) { 
+                queryMessage = ' Enter the active period:';
+                formHTML = `<label for="sdate"> Start Date (YYYY-MM-DD):</label><input type="text" id="sdate" name="sdate" required><br><label for="edate"> End Date (YYYY-MM-DD):</label><input type="text" id="edate" name="edate" required>`;
+                submitFunction = 'show_number_of_projects_funded_by_grant_active_in_given_time';
+            } else if (choice2 === 4) { queryMessage = 'Enter the GID of the Grant:'; formHTML = '<label for="gid">GID:</label><input type="number" id="gid" name="gid" required>'; submitFunction = 'three_most_prolific_members_who_have_worked_on_a_project_funded_by_grant'; }
+        }
+
+        log(queryMessage);
+        inputFormArea.innerHTML = `
+            <form onsubmit="executeNetworkQuery(event, '${submitFunction}', ${choice1})">
+                ${formHTML}<br>
+                <button type="submit">Run Query</button>
+            </form>
+            <hr style="border-color: #444; margin: 10px 0;">
+            <button onclick="showSubMenu(${choice1})">BACK</button>
+        `;
+    }
+
+    async function executeNetworkQuery(event, functionName, choice1) {
+        event.preventDefault();
+        const formData = new FormData(event.target);
+        const data = Object.fromEntries(formData.entries());
+        
+        await handleQueryApiCall(functionName, data);
+        
+        showSubMenu(choice1);
+    }
+    
+    
+    function handleSimpleQuery(choice1, choice2) {
+        clearMenuAndForm();
+        let functionName = '';
+        
+        if (choice1 === 1 && choice2 === 4) functionName = 'show_mentorship_relations_among_members_who_have_worked_on_the_same_projects';
+        else if (choice1 === 3 && choice2 === 1) functionName = 'show_member_with_max_publications';
+        else if (choice1 === 3 && choice2 === 2) functionName = 'show_avg_student_publications_per_major';
+        
+       
+        handleQueryApiCall(functionName, {}).then(() => {
+            showSubMenu(choice1);
+        });
+    }
+
+    window.onload = () => {
+         
+    };
+</script>
+
+</body>
+</html>
